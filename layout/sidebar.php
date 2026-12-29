@@ -196,6 +196,16 @@ if (!$pageAktif) {
 
         <hr class="sidebar-divider">
 
+        <div class="sidebar-heading">Presensi & SIKEP</div>
+        <li class="nav-item <?php echo ($pageAktif == 'automasi_presensi') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=automasi_presensi">
+                <i class="fas fa-fw fa-clipboard-check"></i>
+                <span>Automasi Presensi</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider">
+
         <div class="sidebar-heading">Upload Dokumen (e-Doc)</div>
         <li class="nav-item <?php echo ($pageAktif == 'edoc_cuti') ? 'active' : ''; ?>">
             <a class="nav-link" href="index.php?page=edoc_cuti">
@@ -215,6 +225,16 @@ if (!$pageAktif) {
             <a class="nav-link" href="index.php?page=edoc_keluar">
                 <i class="fas fa-fw fa-file-signature"></i>
                 <span>e-Doc Izin Keluar Kantor</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider">
+
+        <div class="sidebar-heading">Upload Dokumen (BA SIKEP)</div>
+        <li class="nav-item <?php echo ($pageAktif == 'edoc_ba_sikep') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=edoc_ba_sikep">
+                <i class="fas fa-fw fa-shield-alt"></i>
+                <span>e-Doc BA SIKEP</span>
             </a>
         </li>
 
