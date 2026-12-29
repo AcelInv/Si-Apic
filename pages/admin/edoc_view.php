@@ -65,6 +65,15 @@ $kategori_config = [
         'badge' => 'badge-info',
         'page' => 'edoc_keluar',
         'label' => 'Izin Keluar'
+    ],
+    'ba_sikep' => [
+        'title' => 'e-Doc BA SIKEP & Presensi',
+        'sub' => 'Arsip Berita Acara (BA) Presensi, Rekap SIKEP, dan Surat Keterangan Lupa Absen',
+        'icon' => 'fa-shield-alt',
+        'color' => '#1b5e20',
+        'badge' => 'badge-primary',
+        'page' => 'edoc_ba_sikep',
+        'label' => 'BA SIKEP'
     ]
 ];
 
@@ -124,11 +133,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_edoc'])) {
     } else {
         $file = $_FILES['file_edoc'];
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xlsx', 'xls'];
         $max_size = 10 * 1024 * 1024; // 10MB
 
         if (!in_array($ext, $allowed)) {
-            $error_swal = "Format file tidak didukung! Format yang diperbolehkan: PDF, JPG, PNG, DOC, DOCX.";
+            $error_swal = "Format file tidak didukung! Format yang diperbolehkan: PDF, JPG, PNG, DOC, DOCX, XLS, XLSX.";
         } elseif ($file['size'] > $max_size) {
             $error_swal = "Ukuran file terlalu besar! Maksimal 10 MB.";
         } else {
@@ -172,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_edoc'])) {
     if (isset($_FILES['file_edoc_update']) && $_FILES['file_edoc_update']['error'] === UPLOAD_ERR_OK) {
         $file = $_FILES['file_edoc_update'];
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xlsx', 'xls'];
         if (in_array($ext, $allowed) && $file['size'] <= 10 * 1024 * 1024) {
             $safe_filename = 'edoc_' . $current_kategori . '_' . $id_user . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
             if (move_uploaded_file($file['tmp_name'], $upload_dir . $safe_filename)) {
@@ -253,7 +262,15 @@ $filter_tahun = isset($_GET['filter_tahun']) ? (int)$_GET['filter_tahun'] : (int
 $filter_tahun_only = isset($_GET['filter_tahun_only']) ? (int)$_GET['filter_tahun_only'] : (int)date('Y');
 
 // Bangun WHERE Clause
-$where_parts = ["e.kategori_edoc = '$current_kategori'"];
+if ($current_kategori === 'ba_sikep') {
+    $kategori_where_sql = "e.kategori_edoc IN ('ba_sikep', 'lupa_absen', 'ba_presensi')";
+    $kategori_where_plain = "kategori_edoc IN ('ba_sikep', 'lupa_absen', 'ba_presensi')";
+} else {
+    $kat_esc = mysqli_real_escape_string($koneksi, $current_kategori);
+    $kategori_where_sql = "e.kategori_edoc = '$kat_esc'";
+    $kategori_where_plain = "kategori_edoc = '$kat_esc'";
+}
+$where_parts = [$kategori_where_sql];
 
 if (!empty($cari)) {
     $where_parts[] = "(u.nama_lengkap LIKE '%$cari%' OR u.nip LIKE '%$cari%' OR e.nomor_surat LIKE '%$cari%' OR e.nama_dokumen LIKE '%$cari%' OR e.keterangan LIKE '%$cari%')";
@@ -280,7 +297,7 @@ $limit = 10;
 $hal = isset($_GET['hal']) ? max(1, (int)$_GET['hal']) : 1;
 $offset = ($hal - 1) * $limit;
 
-$q_count = mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc e JOIN users u ON e.id_user = u.id_user WHERE $where_sql");
+$q_count = mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc e LEFT JOIN users u ON e.id_user = u.id_user WHERE $where_sql");
 $row_count = mysqli_fetch_assoc($q_count);
 $total_data = (int)($row_count['total'] ?? 0);
 $total_hal = max(1, (int)ceil($total_data / $limit));
@@ -288,25 +305,25 @@ $total_hal = max(1, (int)ceil($total_data / $limit));
 // Query Data Utama
 $q_main = mysqli_query($koneksi, "SELECT e.*, u.nama_lengkap, u.nip, u.jabatan, u.unit_kerja 
                                   FROM tbl_edoc e 
-                                  JOIN users u ON e.id_user = u.id_user 
+                                  LEFT JOIN users u ON e.id_user = u.id_user 
                                   WHERE $where_sql 
                                   ORDER BY e.tgl_dokumen DESC, e.id_edoc DESC 
                                   LIMIT $offset, $limit");
 
 // Hitung Statistik (Semua, Minggu Ini, Bulan Ini, Tahun Ini)
-$stat_all = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc WHERE kategori_edoc = '$current_kategori'"))['total'] ?? 0;
+$stat_all = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc WHERE $kategori_where_plain"))['total'] ?? 0;
 
 $stat_minggu = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc 
-    WHERE kategori_edoc = '$current_kategori' 
+    WHERE $kategori_where_plain 
       AND YEARWEEK(tgl_dokumen, 1) = YEARWEEK(CURDATE(), 1)"))['total'] ?? 0;
 
 $stat_bulan = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc 
-    WHERE kategori_edoc = '$current_kategori' 
+    WHERE $kategori_where_plain 
       AND MONTH(tgl_dokumen) = MONTH(CURDATE()) 
       AND YEAR(tgl_dokumen) = YEAR(CURDATE())"))['total'] ?? 0;
 
 $stat_tahun = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT COUNT(*) as total FROM tbl_edoc 
-    WHERE kategori_edoc = '$current_kategori' 
+    WHERE $kategori_where_plain 
       AND YEAR(tgl_dokumen) = YEAR(CURDATE())"))['total'] ?? 0;
 
 // Ambil daftar Pegawai untuk Modal Upload/Edit
@@ -553,6 +570,7 @@ if ($current_kategori == 'cuti') {
     .icon-pdf { background: #ffebee; color: #d32f2f; }
     .icon-img { background: #e8f5e9; color: #2e7d32; }
     .icon-doc { background: #e3f2fd; color: #1565c0; }
+    .icon-xls { background: #e8f5e9; color: #1b5e20; }
     .icon-other { background: #f5f5f5; color: #616161; }
 
     /* Action Buttons */
@@ -656,13 +674,19 @@ if ($current_kategori == 'cuti') {
             <p class="text-muted small mb-0 ml-3"><?= $conf['sub'] ?></p>
         </div>
         <div class="mt-3 mt-sm-0">
+            <?php if ($current_kategori === 'ba_sikep'): ?>
+                <a href="index.php?page=automasi_presensi" class="btn btn-outline-success font-weight-bold mr-2" style="border-radius: 10px;">
+                    <i class="fas fa-clipboard-check mr-1"></i> Automasi Presensi
+                </a>
+            <?php endif; ?>
             <button class="btn btn-pn-solid" data-toggle="modal" data-target="#modalUploadEdoc">
                 <i class="fas fa-cloud-upload-alt mr-2"></i> Upload <?= $conf['label'] ?> (e-Doc)
             </button>
         </div>
     </div>
 
-    <!-- TABS NAVIGASI 3 MENU E-DOC -->
+    <!-- TABS NAVIGASI 3 MENU E-DOC (Dipisah dari BA SIKEP) -->
+    <?php if ($current_kategori !== 'ba_sikep'): ?>
     <ul class="nav edoc-menu-tabs shadow-sm">
         <li class="nav-item">
             <a class="nav-link <?= ($current_kategori == 'cuti') ? 'active' : '' ?>" href="index.php?page=edoc_cuti">
@@ -680,6 +704,7 @@ if ($current_kategori == 'cuti') {
             </a>
         </li>
     </ul>
+    <?php endif; ?>
 
     <!-- 4 KARTU STATISTIK DOKUMEN -->
     <div class="row mb-4">
@@ -943,9 +968,14 @@ if ($current_kategori == 'cuti') {
                             } elseif (in_array($ext, ['doc', 'docx'])) {
                                 $icon_class = 'icon-doc';
                                 $icon_name = 'fa-file-word';
+                            } elseif (in_array($ext, ['xls', 'xlsx'])) {
+                                $icon_class = 'icon-xls';
+                                $icon_name = 'fa-file-excel';
                             }
 
                             $file_url = 'uploads/edoc/' . htmlspecialchars($row['file_dokumen']);
+                            $peg_nama = $row['nama_lengkap'] ?? 'Administrator';
+                            $peg_nip  = $row['nip'] ?? '-';
                     ?>
                         <tr>
                             <td class="text-center font-weight-bold text-muted"><?= $no++ ?></td>
@@ -962,10 +992,10 @@ if ($current_kategori == 'cuti') {
                             </td>
                             <td>
                                 <div class="font-weight-bold text-dark">
-                                    <?= htmlspecialchars($row['nama_lengkap']) ?>
+                                    <?= htmlspecialchars($peg_nama) ?>
                                 </div>
                                 <div class="small text-muted">
-                                    NIP: <?= htmlspecialchars($row['nip']) ?>
+                                    NIP: <?= htmlspecialchars($peg_nip) ?>
                                 </div>
                                 <?php if (!empty($row['jabatan'])): ?>
                                     <div class="small text-muted font-italic" style="font-size: 0.75rem;">
@@ -1010,7 +1040,7 @@ if ($current_kategori == 'cuti') {
                                         data-url="<?= $file_url ?>"
                                         data-ext="<?= $ext ?>"
                                         data-title="<?= htmlspecialchars($row['nama_dokumen']) ?>"
-                                        data-pegawai="<?= htmlspecialchars($row['nama_lengkap']) ?>">
+                                        data-pegawai="<?= htmlspecialchars($peg_nama) ?>">
                                     <i class="fas fa-eye"></i>
                                 </button>
 
@@ -1193,10 +1223,10 @@ if ($current_kategori == 'cuti') {
                         <div class="upload-dropzone" id="dropzoneUpload" onclick="document.getElementById('file_edoc_input').click();">
                             <i class="fas fa-cloud-upload-alt fa-3x text-success mb-2"></i>
                             <div class="font-weight-bold text-dark" id="dropzoneText">Klik di sini untuk memilih file dokumen</div>
-                            <div class="small text-muted mt-1">Format yang didukung: <strong>PDF, JPG, PNG, DOC, DOCX</strong> (Maksimal 10 MB)</div>
+                            <div class="small text-muted mt-1">Format yang didukung: <strong>PDF, JPG, PNG, DOC, DOCX, XLS, XLSX</strong> (Maksimal 10 MB)</div>
                         </div>
                         <input type="file" name="file_edoc" id="file_edoc_input" class="d-none" 
-                               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
+                               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" required>
                     </div>
 
                     <!-- Keterangan -->
@@ -1278,7 +1308,7 @@ if ($current_kategori == 'cuti') {
                     <!-- Ganti File Opsional -->
                     <div class="form-group mb-3">
                         <label class="font-weight-bold small text-dark">Ganti Berkas Dokumen (Opsional)</label>
-                        <input type="file" name="file_edoc_update" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                        <input type="file" name="file_edoc_update" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
                         <small class="text-muted font-italic">
                             *Biarkan kosong jika tidak ingin mengubah berkas yang sudah ada.
                         </small>

@@ -25,6 +25,18 @@ if(isset($_GET['page'])){
     }
 }
 
+// Handle download/export file sebelum HTML layout dikirim agar binary Excel/Word tidak korup
+if ($page == "automasi_presensi" && $_SESSION['role'] == 'admin' && isset($_GET['action'])) {
+    if ($_GET['action'] === 'download_template') {
+        include 'pages/admin/download_template_presensi.php';
+        exit();
+    }
+    if ($_GET['action'] === 'export_ba') {
+        include 'pages/admin/export_ba_presensi.php';
+        exit();
+    }
+}
+
 // 2. Load Header
 include 'layout/header.php';
 ?>
@@ -122,6 +134,12 @@ else if($page == "edoc_pulang" && $_SESSION['role'] == 'admin') {
 }
 else if($page == "edoc_keluar" && $_SESSION['role'] == 'admin') {
     include 'pages/admin/edoc_keluar.php';
+}
+else if($page == "edoc_ba_sikep" && $_SESSION['role'] == 'admin') {
+    include 'pages/admin/edoc_ba_sikep.php';
+}
+else if($page == "automasi_presensi" && $_SESSION['role'] == 'admin') {
+    include 'pages/admin/automasi_presensi.php';
 }
 
 // --- FITUR: IZIN KELUAR (Admin & User) ---
