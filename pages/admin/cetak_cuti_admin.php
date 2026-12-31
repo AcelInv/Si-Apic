@@ -24,6 +24,14 @@ if(!$instansi) {
 if (!isset($_GET['id'])) { die("<h3>ERROR:</h3> <p>ID tidak ditemukan di URL.</p>"); }
 $id_pengajuan = (int)$_GET['id'];
 
+// Tandai pengajuan sudah dilihat oleh admin (status kuning di Persetujuan Cuti)
+if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+    $qChkCol = @mysqli_query($koneksi, "SHOW COLUMNS FROM pengajuan_cuti LIKE 'dilihat_admin'");
+    if ($qChkCol && mysqli_num_rows($qChkCol) > 0) {
+        @mysqli_query($koneksi, "UPDATE pengajuan_cuti SET dilihat_admin = 1 WHERE id_pengajuan = $id_pengajuan");
+    }
+}
+
 $sql = "SELECT 
     pengajuan_cuti.*, 
     jenis_cuti.nama_jenis,

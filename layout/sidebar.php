@@ -184,6 +184,27 @@ if (!$pageAktif) {
             </a>
         </li>
 
+        <li class="nav-item <?php echo ($pageAktif == 'ba_sikep_hadir') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_sikep_hadir">
+                <i class="fas fa-fw fa-sign-in-alt"></i>
+                <span>BA SIKEP Hadir</span>
+            </a>
+        </li>
+
+        <li class="nav-item <?php echo ($pageAktif == 'ba_sikep_pulang') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_sikep_pulang">
+                <i class="fas fa-fw fa-sign-out-alt"></i>
+                <span>BA SIKEP Pulang</span>
+            </a>
+        </li>
+
+        <li class="nav-item <?php echo ($pageAktif == 'ba_jeep') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_jeep">
+                <i class="fas fa-fw fa-mobile-alt"></i>
+                <span>BA JEEP</span>
+            </a>
+        </li>
+
         <hr class="sidebar-divider">
 
         <div class="sidebar-heading">Hari Libur</div>
@@ -191,6 +212,16 @@ if (!$pageAktif) {
             <a class="nav-link" href="index.php?page=manage_libur">
                 <i class="fas fa-fw fa-calendar-alt"></i>
                 <span>Atur Libur Nasional</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider">
+
+        <div class="sidebar-heading">Presensi & SIKEP</div>
+        <li class="nav-item <?php echo ($pageAktif == 'automasi_presensi') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=automasi_presensi">
+                <i class="fas fa-fw fa-clipboard-check"></i>
+                <span>Automasi Presensi</span>
             </a>
         </li>
 
@@ -215,6 +246,16 @@ if (!$pageAktif) {
             <a class="nav-link" href="index.php?page=edoc_keluar">
                 <i class="fas fa-fw fa-file-signature"></i>
                 <span>e-Doc Izin Keluar Kantor</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider">
+
+        <div class="sidebar-heading">Upload Dokumen (BA SIKEP)</div>
+        <li class="nav-item <?php echo ($pageAktif == 'edoc_ba_sikep') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=edoc_ba_sikep">
+                <i class="fas fa-fw fa-shield-alt"></i>
+                <span>e-Doc BA SIKEP</span>
             </a>
         </li>
 
@@ -256,6 +297,27 @@ if (!$pageAktif) {
             <a class="nav-link" href="index.php?page=izin_pulang">
                 <i class="fas fa-fw fa-walking"></i>
                 <span>Izin Pulang Awal</span>
+            </a>
+        </li>
+
+        <li class="nav-item <?php echo ($pageAktif == 'ba_sikep_hadir') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_sikep_hadir">
+                <i class="fas fa-fw fa-sign-in-alt"></i>
+                <span>BA SIKEP Hadir</span>
+            </a>
+        </li>
+
+        <li class="nav-item <?php echo ($pageAktif == 'ba_sikep_pulang') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_sikep_pulang">
+                <i class="fas fa-fw fa-sign-out-alt"></i>
+                <span>BA SIKEP Pulang</span>
+            </a>
+        </li>
+
+        <li class="nav-item <?php echo ($pageAktif == 'ba_jeep') ? 'active' : ''; ?>">
+            <a class="nav-link" href="index.php?page=ba_jeep">
+                <i class="fas fa-fw fa-mobile-alt"></i>
+                <span>BA JEEP</span>
             </a>
         </li>
 

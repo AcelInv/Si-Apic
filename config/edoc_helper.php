@@ -53,9 +53,9 @@ if (!function_exists('upload_file_ke_edoc')) {
         }
 
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xlsx', 'xls'];
         if (!in_array($ext, $allowed)) {
-            return ['status' => false, 'pesan' => 'Format file tidak didukung! Format yang diperbolehkan: PDF, JPG, PNG, DOC, DOCX.'];
+            return ['status' => false, 'pesan' => 'Format file tidak didukung! Format yang diperbolehkan: PDF, JPG, PNG, DOC, DOCX, XLS, XLSX.'];
         }
 
         $max_size = 10 * 1024 * 1024; // 10MB

@@ -6,6 +6,19 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../config/edoc_helper.php';
+require_once __DIR__ . '/../../config/berita_acara_helper.php';
+ensure_pengajuan_cuti_viewed_col($koneksi);
+
+// 0. AJAX HANDLER: TANDAI PENGAJUAN SUDAH DILIHAT ADMIN
+if (isset($_GET['aksi_lihat']) && isset($_GET['id'])) {
+    $id_lihat = (int)$_GET['id'];
+    if ($id_lihat > 0) {
+        mysqli_query($koneksi, "UPDATE pengajuan_cuti SET dilihat_admin = 1 WHERE id_pengajuan = $id_lihat");
+    }
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) || isset($_GET['ajax'])) {
+        exit('OK');
+    }
+}
 
 // 1. PROSES FORM: EDIT DATA PENGAJUAN CUTI
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_edit_cuti'])) {
@@ -289,6 +302,14 @@ $nomor = $halaman_awal + 1;
         </div>
 
         <div class="card-body">
+            <!-- Legenda Warna Status Persetujuan Cuti -->
+            <div class="d-flex flex-wrap align-items-center mb-3 p-2 px-3 rounded border bg-light" style="gap: 10px; font-size: 0.78rem;">
+                <span class="font-weight-bold text-dark mr-1"><i class="fas fa-palette mr-1"></i>Keterangan Warna:</span>
+                <span class="badge px-2 py-1" style="background:#d4edda; color:#155724; border-left:4px solid #28a745;"><i class="fas fa-check mr-1"></i> Di-ACC (Disetujui)</span>
+                <span class="badge px-2 py-1" style="background:#fff3cd; color:#856404; border-left:4px solid #ffc107;"><i class="fas fa-eye mr-1"></i> Dilihat (Sudah Dibuka)</span>
+                <span class="badge px-2 py-1" style="background:#e9ecef; color:#495057; border-left:4px solid #6c757d;"><i class="fas fa-envelope mr-1"></i> Belum Dibuka</span>
+                <span class="badge px-2 py-1" style="background:#f8d7da; color:#721c24; border-left:4px solid #dc3545;"><i class="fas fa-times mr-1"></i> Tidak Disetujui</span>
+            </div>
             <div id="area_tabel">
                 <?php if(mysqli_num_rows($query) == 0) { ?>
                     <div class="alert alert-light text-center border shadow-sm" style="border-radius: 12px;">
@@ -313,15 +334,20 @@ $nomor = $halaman_awal + 1;
                             <?php 
                             while($row = mysqli_fetch_array($query)){ 
                                 $raw_status = strtolower(trim($row['status'])); 
+                                $is_viewed  = !empty($row['dilihat_admin']) ? 1 : 0;
                                 $bg_row = "";
                                 if ($raw_status == 'disetujui') {
-                                    $badge = '<span class="badge badge-status" style="background-color: #d4edda; color: #155724;"><i class="fas fa-check mr-1"></i>DISETUJUI</span>';
+                                    $badge = '<span class="badge badge-status" style="background-color: #d4edda; color: #155724; border: 1px solid #28a745;"><i class="fas fa-check mr-1"></i>DISETUJUI</span>';
+                                    $bg_row = "style='background-color: #e8f5e9; border-left: 5px solid #28a745;'";
                                 } elseif ($raw_status == 'ditolak') {
-                                    $badge = '<span class="badge badge-status" style="background-color: #f8d7da; color: #721c24;"><i class="fas fa-times mr-1"></i>DITOLAK</span>';
-                                    $bg_row = "style='background-color: #fff5f5;'"; 
+                                    $badge = '<span class="badge badge-status" style="background-color: #f8d7da; color: #721c24; border: 1px solid #dc3545;"><i class="fas fa-times mr-1"></i>TIDAK DISETUJUI</span>';
+                                    $bg_row = "style='background-color: #ffebee; border-left: 5px solid #dc3545;'"; 
+                                } elseif ($is_viewed == 1) {
+                                    $badge = '<span class="badge badge-status" style="background-color: #fff3cd; color: #856404; border: 1px solid #ffc107;"><i class="fas fa-eye mr-1"></i>DILIHAT</span>';
+                                    $bg_row = "style='background-color: #fff8e1; border-left: 5px solid #ffc107;'"; 
                                 } else {
-                                    $badge = '<span class="badge badge-status" style="background-color: #fff3cd; color: #856404;"><i class="fas fa-clock mr-1"></i>MENUNGGU</span>';
-                                    $bg_row = "style='background-color: #fffdf0;'"; 
+                                    $badge = '<span class="badge badge-status" style="background-color: #e9ecef; color: #495057; border: 1px solid #6c757d;"><i class="fas fa-envelope mr-1"></i>BELUM DIBUKA</span>';
+                                    $bg_row = "style='background-color: #f1f3f5; border-left: 5px solid #6c757d;'"; 
                                 }
                             ?>
                             <tr <?php echo $bg_row; ?>>
@@ -365,7 +391,7 @@ $nomor = $halaman_awal + 1;
                                 <td class="text-center align-middle">
                                     <div class="d-flex justify-content-center align-items-center">
                                         <!-- 1. Cetak Surat -->
-                                        <a href="pages/admin/cetak_cuti_admin.php?id=<?php echo $row['id_pengajuan']; ?>" target="_blank" class="btn-circle-action btn-print shadow-sm mr-1" title="Cetak Surat Permohonan">
+                                        <a href="pages/admin/cetak_cuti_admin.php?id=<?php echo $row['id_pengajuan']; ?>" target="_blank" onclick="tandaiDilihat(<?php echo $row['id_pengajuan']; ?>)" class="btn-circle-action btn-print shadow-sm mr-1" title="Cetak / Buka Surat Permohonan">
                                             <i class="fas fa-print fa-sm"></i>
                                         </a>
 
@@ -660,6 +686,7 @@ $nomor = $halaman_awal + 1;
         // Event handler: Klik Tombol Edit Cuti
         $(document).on('click', '.btn-modal-edit-cuti', function() {
             var btn = $(this);
+            tandaiDilihat(btn.data('id'));
             $('#edit_cuti_id_pengajuan').val(btn.data('id'));
             $('#edit_cuti_nama_text').text(btn.data('nama'));
             $('#edit_cuti_nip_text').text(btn.data('nip'));
@@ -722,6 +749,18 @@ $nomor = $halaman_awal + 1;
         });
         <?php unset($_SESSION['swal']); ?>
     <?php } ?>
+
+    function tandaiDilihat(id) {
+        if (!id) return;
+        fetch('index.php?page=validasi_cuti&aksi_lihat=1&ajax=1&id=' + encodeURIComponent(id))
+            .then(function() {
+                setTimeout(function() {
+                    if (typeof $ !== 'undefined') {
+                        $('#area_tabel').load(window.location.href + ' #area_tabel');
+                    }
+                }, 400);
+            }).catch(function(){});
+    }
 
     function konfirmasiValidasi(aksi, id, nama) {
         let judul, teks, warnaTombol, textTombol;
